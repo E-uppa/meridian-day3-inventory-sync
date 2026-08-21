@@ -1,0 +1,9 @@
+{
+  "name": "meridian-day3-inventory-sync",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@vercel/node": "^5.0.0",
+    "vercel": "^48.0.0"
+  }
+}
