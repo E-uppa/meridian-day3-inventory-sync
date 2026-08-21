@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Solstice — Event Check-In</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="/style.css" />
+</head>
+
+<body>
+
+  <main class="terminal">
+
+    <!-- =====================================================
+         HEADER
+    ====================================================== -->
+
+    <header class="header">
+
+      <div class="brand">
+        <div class="brand-symbol">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+
+        <div>
+          <div class="brand-name">SOLSTICE</div>
+          <div class="brand-type">TECH CONFERENCE</div>
+        </div>
+      </div>
+
+      <div class="header-meta">
+        <span>NAIROBI</span>
+        <span class="meta-line"></span>
+        <span>2026</span>
+        <span class="live">
+          <i></i>
+          LIVE
+        </span>
+      </div>
+
+    </header>
+
+
+    <!-- =====================================================
+         MAIN EXPERIENCE
+    ====================================================== -->
+
+    <section class="experience" id="experience">
+
+
+      <!-- ===================================================
+           READY STATE
+      ==================================================== -->
+
+      <div class="state state-ready" id="readyState">
+
+        <div class="ready-copy">
+
+          <div class="overline">
+            SOLSTICE / DAY 01
+          </div>
+
+          <h1>
+            Welcome to<br />
+            <span>the experience.</span>
+          </h1>
+
+          <p>
+            Your conference journey starts here.
+            Scan your badge or enter your attendee ID
+            to continue.
+          </p>
+
+        </div>
+
+
+        <div class="ready-visual">
+
+          <div class="visual-ring ring-one"></div>
+          <div class="visual-ring ring-two"></div>
+          <div class="visual-ring ring-three"></div>
+
+          <div class="visual-core">
+            <span>01</span>
+          </div>
+
+          <div class="visual-label">
+            CHECK-IN<br />
+            TERMINAL
+          </div>
+
+        </div>
+
+
+        <div class="checkin-module">
+
+          <div class="module-label">
+            <span>01</span>
+            ATTENDEE ACCESS
+          </div>
+
+          <div class="input-shell">
+
+            <input
+              id="attendeeId"
+              type="text"
+              placeholder="ENTER ATTENDEE ID"
+              autocomplete="off"
+              maxlength="12"
+              aria-label="Attendee ID"
+            />
+
+            <button
+              id="checkinBtn"
+              type="button"
+              aria-label="Check in"
+            >
+              <span>CHECK IN</span>
+              <strong>→</strong>
+            </button>
+
+          </div>
+
+          <div class="demo-row">
+
+            <span>TEST ACCESS</span>
+
+            <button type="button" data-demo-id="A001">
+              A001
+            </button>
+
+            <button type="button" data-demo-id="A002">
+              A002
+            </button>
+
+            <button type="button" data-demo-id="A003">
+              A003
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <!-- ===================================================
+           PROCESSING STATE
+      ==================================================== -->
+
+      <div class="state state-processing hidden" id="processingState">
+
+        <div class="processing-top">
+
+          <div class="overline">
+            SOLSTICE / ACCESS VERIFICATION
+          </div>
+
+          <div class="state-number">
+            01 — 02
+          </div>
+
+        </div>
+
+
+        <div class="processing-content">
+
+          <div class="processing-copy">
+
+            <div class="status-eyebrow">
+              <span class="pulse"></span>
+              CHECK-IN IN PROGRESS
+            </div>
+
+            <h2>
+              We're getting<br />
+              <span>you in.</span>
+            </h2>
+
+            <p id="processingMessage">
+              Verifying your attendee information...
+            </p>
+
+          </div>
+
+
+          <div class="processing-visual">
+
+            <div class="scanner-ring scanner-ring-one"></div>
+            <div class="scanner-ring scanner-ring-two"></div>
+
+            <div class="scanner-core">
+              <span id="processingIcon">◌</span>
+            </div>
+
+            <div class="scanner-line"></div>
+
+          </div>
+
+        </div>
+
+
+        <div class="process-steps">
+
+          <div class="process-step active" id="stepIdentity">
+            <span class="step-marker"></span>
+
+            <div>
+              <small>01</small>
+              <strong>IDENTITY VERIFIED</strong>
+            </div>
+          </div>
+
+          <div class="process-step" id="stepQueue">
+            <span class="step-marker"></span>
+
+            <div>
+              <small>02</small>
+              <strong>BADGE REQUEST QUEUED</strong>
+            </div>
+          </div>
+
+          <div class="process-step" id="stepPrinter">
+            <span class="step-marker"></span>
+
+            <div>
+              <small>03</small>
+              <strong>WAITING FOR PRINTER</strong>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <!-- ===================================================
+           SUCCESS STATE
+      ==================================================== -->
+
+      <div class="state state-success hidden" id="successState">
+
+        <div class="success-top">
+
+          <div class="overline">
+            SOLSTICE / ACCESS CONFIRMED
+          </div>
+
+          <div class="state-number">
+            02 — 02
+          </div>
+
+        </div>
+
+
+        <div class="success-content">
+
+          <div class="success-mark">
+            <span>✓</span>
+          </div>
+
+          <div class="success-copy">
+
+            <div class="status-eyebrow success-label">
+              CHECK-IN COMPLETE
+            </div>
+
+            <h2>
+              You're<br />
+              <span>officially in.</span>
+            </h2>
+
+            <p id="successMessage">
+              Your badge has been printed and your attendance is confirmed.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <div class="success-footer">
+
+          <div>
+            <small>ATTENDEE</small>
+            <strong id="successName">—</strong>
+          </div>
+
+          <div>
+            <small>STATUS</small>
+            <strong>CONFIRMED</strong>
+          </div>
+
+          <div>
+            <small>EVENT</small>
+            <strong>SOLSTICE 2026</strong>
+          </div>
+
+        </div>
+
+
+        <button
+          class="return-button"
+          id="returnBtn"
+          type="button"
+        >
+          RETURN TO CHECK-IN
+          <span>→</span>
+        </button>
+
+      </div>
+
+
+      <!-- ===================================================
+           ERROR STATE
+      ==================================================== -->
+
+      <div class="state state-error hidden" id="errorState">
+
+        <div class="error-symbol">
+          !
+        </div>
+
+        <div class="status-eyebrow">
+          CHECK-IN UNAVAILABLE
+        </div>
+
+        <h2 id="errorTitle">
+          We couldn't<br />
+          complete that.
+        </h2>
+
+        <p id="errorMessage">
+          Please check your attendee ID and try again.
+        </p>
+
+        <button
+          class="return-button"
+          id="errorReturnBtn"
+          type="button"
+        >
+          TRY AGAIN
+          <span>→</span>
+        </button>
+
+      </div>
+
+
+    </section>
+
+
+    <!-- =====================================================
+         FOOTER
+    ====================================================== -->
+
+    <footer class="footer">
+
+      <span>SOLSTICE EVENTS CO.</span>
+
+      <div>
+        <span>CONNECT</span>
+        <b>•</b>
+        <span>CREATE</span>
+        <b>•</b>
+        <span>TRANSFORM</span>
+      </div>
+
+      <span>TERMINAL 01</span>
+
+    </footer>
+
+  </main>
+
+
+  <script src="/app.js"></script>
+
+</body>
+</html>
