@@ -1,0 +1,22 @@
+{
+  "attendees": [
+    {
+      "id": "A001",
+      "name": "Patricia Euppa",
+      "status": "CHECKED_IN",
+      "jobId": "c9c5b5bd-a4fa-4518-a087-883ae9cd20a7"
+    },
+    {
+      "id": "A002",
+      "name": "Brian Otieno",
+      "status": "CHECKED_IN",
+      "jobId": "cf94b4ac-0805-477d-a0e6-93ba29e02638"
+    },
+    {
+      "id": "A003",
+      "name": "Mary Wanjiku",
+      "status": "CHECKED_IN",
+      "jobId": "f93b49c2-8c02-43d6-a044-fc2d7db110d6"
+    }
+  ]
+}
