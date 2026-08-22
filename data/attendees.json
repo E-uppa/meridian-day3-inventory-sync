@@ -3,20 +3,20 @@
     {
       "id": "A001",
       "name": "Patricia Euppa",
-      "status": "CHECKED_IN",
-      "jobId": "c9c5b5bd-a4fa-4518-a087-883ae9cd20a7"
+      "status": "AVAILABLE",
+      "jobId": null
     },
     {
       "id": "A002",
       "name": "Brian Otieno",
-      "status": "CHECKED_IN",
-      "jobId": "cf94b4ac-0805-477d-a0e6-93ba29e02638"
+      "status": "AVAILABLE",
+      "jobId": null
     },
     {
       "id": "A003",
       "name": "Mary Wanjiku",
-      "status": "PENDING",
-      "jobId": "70d48a4f-4c43-4053-aac3-34f38c360976"
+      "status": "AVAILABLE",
+      "jobId": null
     }
   ]
 }

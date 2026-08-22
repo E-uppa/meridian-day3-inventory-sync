@@ -6,39 +6,21 @@ const processingState = document.getElementById("processingState");
 const successState = document.getElementById("successState");
 const errorState = document.getElementById("errorState");
 
-const processingMessage =
-  document.getElementById("processingMessage");
+const processingMessage = document.getElementById("processingMessage");
+const processingIcon = document.getElementById("processingIcon");
 
-const processingIcon =
-  document.getElementById("processingIcon");
+const stepIdentity = document.getElementById("stepIdentity");
+const stepQueue = document.getElementById("stepQueue");
+const stepPrinter = document.getElementById("stepPrinter");
 
-const stepIdentity =
-  document.getElementById("stepIdentity");
+const successName = document.getElementById("successName");
+const successMessage = document.getElementById("successMessage");
 
-const stepQueue =
-  document.getElementById("stepQueue");
+const errorTitle = document.getElementById("errorTitle");
+const errorMessage = document.getElementById("errorMessage");
 
-const stepPrinter =
-  document.getElementById("stepPrinter");
-
-const successName =
-  document.getElementById("successName");
-
-const successMessage =
-  document.getElementById("successMessage");
-
-const errorTitle =
-  document.getElementById("errorTitle");
-
-const errorMessage =
-  document.getElementById("errorMessage");
-
-const returnButton =
-  document.getElementById("returnBtn");
-
-const errorReturnButton =
-  document.getElementById("errorReturnBtn");
-
+const returnBtn = document.getElementById("returnBtn");
+const errorReturnBtn = document.getElementById("errorReturnBtn");
 
 let pollingTimer = null;
 let currentAttendeeId = null;
@@ -57,11 +39,12 @@ function hideAllStates() {
 }
 
 
-function showReady() {
-
+function showReadyState() {
   hideAllStates();
 
   readyState.classList.remove("hidden");
+
+  resetProcessingSteps();
 
   currentAttendeeId = null;
   currentJobId = null;
@@ -70,39 +53,35 @@ function showReady() {
 
   checkinButton.disabled = false;
 
-  setTimeout(() => {
-    attendeeInput.focus();
-  }, 100);
+  attendeeInput.focus();
 }
 
 
-function showProcessing() {
-
+function showProcessingState() {
   hideAllStates();
 
   processingState.classList.remove("hidden");
 }
 
 
-function showSuccess(name) {
-
+function showSuccessState(name) {
   hideAllStates();
 
   successState.classList.remove("hidden");
 
   successName.textContent = name || "Attendee";
 
+  successMessage.textContent =
+    "Your badge has been printed and your attendance is confirmed.";
 }
 
 
-function showError(title, message) {
-
+function showErrorState(title, message) {
   hideAllStates();
 
   errorState.classList.remove("hidden");
 
   errorTitle.textContent = title;
-
   errorMessage.textContent = message;
 }
 
@@ -114,38 +93,28 @@ function showError(title, message) {
 function resetProcessingSteps() {
 
   stepIdentity.classList.add("active");
+  stepIdentity.classList.remove("complete");
+
   stepQueue.classList.remove("active");
+  stepQueue.classList.remove("complete");
+
   stepPrinter.classList.remove("active");
-
-  processingIcon.textContent = "◌";
-
-  processingMessage.textContent =
-    "Verifying your attendee information...";
+  stepPrinter.classList.remove("complete");
 }
 
 
-function setQueueState() {
+function setStep(step, state) {
 
-  stepIdentity.classList.add("active");
-  stepQueue.classList.add("active");
+  step.classList.remove("active");
+  step.classList.remove("complete");
 
-  processingMessage.textContent =
-    "Your badge request has been accepted and queued.";
+  if (state === "active") {
+    step.classList.add("active");
+  }
 
-  processingIcon.textContent = "◌";
-}
-
-
-function setPrinterState() {
-
-  stepIdentity.classList.add("active");
-  stepQueue.classList.add("active");
-  stepPrinter.classList.add("active");
-
-  processingMessage.textContent =
-    "Your badge is being printed. Please wait for confirmation.";
-
-  processingIcon.textContent = "◌";
+  if (state === "complete") {
+    step.classList.add("complete");
+  }
 }
 
 
@@ -159,65 +128,113 @@ async function checkIn() {
     attendeeInput.value.trim().toUpperCase();
 
 
+  /* -------------------------------------------------------
+     VALIDATE ID
+  ------------------------------------------------------- */
+
   if (!attendeeId) {
 
-    showError(
-      "We need your attendee ID.",
-      "Enter your attendee ID before continuing."
+    showErrorState(
+      "Enter your attendee ID.",
+      "Please enter your attendee ID before continuing."
     );
 
     return;
   }
 
 
+  /* -------------------------------------------------------
+     STOP PREVIOUS POLLING
+  ------------------------------------------------------- */
+
   stopPolling();
+
 
   currentAttendeeId = attendeeId;
   currentJobId = null;
 
   checkinButton.disabled = true;
 
+
+  /* -------------------------------------------------------
+     SHOW PROCESSING SCREEN IMMEDIATELY
+  ------------------------------------------------------- */
+
+  showProcessingState();
+
+  processingMessage.textContent =
+    "Verifying your attendee information...";
+
+  processingIcon.textContent = "◌";
+
   resetProcessingSteps();
 
-  showProcessing();
+  setStep(stepIdentity, "active");
 
 
   try {
 
-    const response = await fetch(
-      "/api/checkin",
-      {
-        method: "POST",
+    /* =====================================================
+       STEP 1 — VERIFY ATTENDEE
+    ===================================================== */
 
-        headers: {
-          "Content-Type": "application/json"
-        },
+    const response = await fetch("/api/checkin", {
+      method: "POST",
 
-        body: JSON.stringify({
-          attendeeId
-        })
+      headers: {
+        "Content-Type": "application/json"
+      },
+
+      body: JSON.stringify({
+        attendeeId: attendeeId
+      })
+    });
+
+
+    const data = await response.json();
+
+
+    /* =====================================================
+       DUPLICATE SCAN
+    ===================================================== */
+
+    if (response.status === 409) {
+
+      stopPolling();
+
+      if (data.status === "CHECKED_IN") {
+
+        showErrorState(
+          "Already checked in.",
+          `${data.name} has already completed check-in and must not receive another badge.`
+        );
+
+      } else {
+
+        showErrorState(
+          "Badge already processing.",
+          "This attendee already has a badge print request in progress."
+        );
+
       }
-    );
 
+      checkinButton.disabled = false;
 
-    let data = {};
-
-    try {
-      data = await response.json();
-    } catch {
-      data = {};
+      return;
     }
 
 
     /* =====================================================
-       NOT FOUND
+       ATTENDEE NOT FOUND
     ===================================================== */
 
     if (response.status === 404) {
 
-      showError(
-        "We couldn't find you.",
-        "That attendee ID doesn't exist. Please check the ID and try again."
+      stopPolling();
+
+      showErrorState(
+        "Attendee not found.",
+        "We couldn't find that attendee ID. Please check the ID and try again."
       );
 
       checkinButton.disabled = false;
@@ -227,93 +244,80 @@ async function checkIn() {
 
 
     /* =====================================================
-       DUPLICATE
-    ===================================================== */
-
-    if (response.status === 409) {
-
-      if (data.status === "CHECKED_IN") {
-
-        showError(
-          "You're already checked in.",
-          `${data.name || "This attendee"} already has a confirmed badge. No second badge will be printed.`
-        );
-
-        checkinButton.disabled = false;
-
-        return;
-      }
-
-
-      /*
-        Already pending.
-
-        We don't create another job.
-        We simply resume watching the existing job.
-      */
-
-      currentJobId = data.jobId || null;
-
-      setQueueState();
-
-      showProcessing();
-
-      startPolling();
-
-      return;
-    }
-
-
-    /* =====================================================
-       OTHER ERROR
+       OTHER BACKEND ERROR
     ===================================================== */
 
     if (!response.ok) {
 
       throw new Error(
         data.error ||
-        data.details ||
-        "Unable to start check-in."
+        "Unable to process your check-in."
       );
+
     }
 
 
     /* =====================================================
-       REQUEST ACCEPTED
+       STEP 1 COMPLETE
     ===================================================== */
 
-    currentJobId = data.jobId || null;
+    setStep(stepIdentity, "complete");
 
-    setQueueState();
+    setStep(stepQueue, "active");
 
-    showProcessing();
+    processingMessage.textContent =
+      "Your badge request has been added to the print queue.";
 
 
-    /*
-      The backend has accepted the request.
+    /* =====================================================
+       SAVE JOB ID
+    ===================================================== */
 
-      We now wait for the asynchronous process.
+    currentJobId = data.jobId;
 
-      For the local prototype, /api/print is the existing
-      printer simulation you already built. Calling it here
-      starts that simulation; it then calls /api/webhook.
 
-      The frontend NEVER changes the attendee to CHECKED_IN.
-      Only the webhook does that.
-    */
+    /* =====================================================
+       STEP 2 — QUEUE
+    ===================================================== */
 
-    triggerPrinterSimulation();
+    await wait(350);
 
+    setStep(stepQueue, "complete");
+
+    setStep(stepPrinter, "active");
+
+    processingMessage.textContent =
+      "Your badge is being printed. Please wait...";
+
+
+    /* =====================================================
+       STEP 3 — TRIGGER ASYNC PRINTER
+    ===================================================== */
+
+    triggerPrinter();
+
+
+    /* =====================================================
+       WAIT FOR WEBHOOK CONFIRMATION
+    ===================================================== */
 
     startPolling();
 
+
   } catch (error) {
 
-    console.error("Check-in error:", error);
+    console.error(
+      "Check-in failed:",
+      error
+    );
 
-    showError(
-      "Something went wrong.",
-      error.message || "We couldn't process your check-in. Please try again."
+
+    stopPolling();
+
+    showErrorState(
+      "Check-in unavailable.",
+      error.message ||
+      "Something went wrong while processing your check-in."
     );
 
     checkinButton.disabled = false;
@@ -322,92 +326,64 @@ async function checkIn() {
 
 
 /* =========================================================
-   LOCAL PRINTER SIMULATION
+   TRIGGER PRINTER
 ========================================================= */
 
-async function triggerPrinterSimulation() {
-
-  /*
-    This uses the printer-processing endpoint you already
-    created.
-
-    It does NOT modify the backend logic.
-
-    The endpoint takes the queued job, marks it PROCESSING,
-    then calls your webhook with COMPLETED.
-
-    The webhook is still responsible for changing the
-    attendee from PENDING to CHECKED_IN.
-  */
+async function triggerPrinter() {
 
   try {
 
-    await new Promise(resolve => {
-      setTimeout(resolve, 700);
-    });
-
-
-    setPrinterState();
-
-
     const response = await fetch(
-      "/api/print",
+      "/api/printer",
       {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        }
+        method: "POST"
       }
+    );
+
+
+    const data = await response.json();
+
+
+    console.log(
+      "Printer response:",
+      data
     );
 
 
     if (!response.ok) {
 
-      console.warn(
-        "Printer simulation did not complete:",
-        response.status
+      console.error(
+        "Printer error:",
+        data.error ||
+        "Printer request failed."
       );
+
     }
 
   } catch (error) {
 
-    /*
-      Do not immediately show an error.
-
-      The attendee status is still monitored through
-      /api/attendees.
-    */
-
-    console.warn(
-      "Printer simulation warning:",
-      error.message
+    console.error(
+      "Printer request failed:",
+      error
     );
+
   }
 }
 
 
 /* =========================================================
-   POLLING
+   POLLING FOR WEBHOOK CONFIRMATION
 ========================================================= */
 
 function startPolling() {
 
   stopPolling();
 
-  /*
-    Check immediately.
-  */
-
   pollAttendeeStatus();
-
-
-  /*
-    Then continue checking every 1.5 seconds.
-  */
 
   pollingTimer = setInterval(
     pollAttendeeStatus,
-    1500
+    700
   );
 }
 
@@ -424,7 +400,6 @@ async function pollAttendeeStatus() {
     const response = await fetch(
       "/api/attendees",
       {
-        method: "GET",
         cache: "no-store"
       }
     );
@@ -438,14 +413,6 @@ async function pollAttendeeStatus() {
     const data = await response.json();
 
 
-    if (
-      !data ||
-      !Array.isArray(data.attendees)
-    ) {
-      return;
-    }
-
-
     const attendee =
       data.attendees.find(
         person =>
@@ -454,16 +421,16 @@ async function pollAttendeeStatus() {
 
 
     /* =====================================================
-       NOT FOUND
+       ATTENDEE DISAPPEARED
     ===================================================== */
 
     if (!attendee) {
 
       stopPolling();
 
-      showError(
+      showErrorState(
         "Attendee not found.",
-        "We couldn't locate that attendee record."
+        "The attendee could not be found while checking the status."
       );
 
       checkinButton.disabled = false;
@@ -473,12 +440,15 @@ async function pollAttendeeStatus() {
 
 
     /* =====================================================
-       PENDING
+       STILL PENDING
     ===================================================== */
 
     if (attendee.status === "PENDING") {
 
-      setPrinterState();
+      processingMessage.textContent =
+        "Your badge is being printed. Please wait...";
+
+      processingIcon.textContent = "◌";
 
       return;
     }
@@ -492,42 +462,58 @@ async function pollAttendeeStatus() {
 
       stopPolling();
 
-      currentJobId =
-        attendee.jobId || currentJobId;
+
+      setStep(
+        stepPrinter,
+        "complete"
+      );
 
 
-      /*
-        THIS is the success moment.
+      processingMessage.textContent =
+        "Badge printing confirmed.";
 
-        The webhook has already confirmed the
-        print job.
-      */
 
-      showSuccess(attendee.name);
+      await wait(500);
+
+
+      showSuccessState(
+        attendee.name
+      );
+
 
       return;
     }
 
 
     /* =====================================================
-       UNKNOWN STATE
+       AVAILABLE / UNEXPECTED FAILURE
     ===================================================== */
 
-    processingMessage.textContent =
-      "Your check-in is still being processed...";
+    if (attendee.status === "AVAILABLE") {
+
+      stopPolling();
+
+      showErrorState(
+        "Check-in was not completed.",
+        "The badge printer did not confirm the request. Please try again."
+      );
+
+      checkinButton.disabled = false;
+
+      return;
+    }
+
 
   } catch (error) {
 
     /*
-      Temporary polling failure should not cause
-      the kiosk to falsely display an error.
-
-      Continue polling.
+      Temporary polling failures are ignored.
+      The next polling cycle will try again.
     */
 
     console.warn(
-      "Status polling warning:",
-      error.message
+      "Temporary status check failed:",
+      error
     );
   }
 }
@@ -541,7 +527,9 @@ function stopPolling() {
 
   if (pollingTimer !== null) {
 
-    clearInterval(pollingTimer);
+    clearInterval(
+      pollingTimer
+    );
 
     pollingTimer = null;
   }
@@ -549,14 +537,19 @@ function stopPolling() {
 
 
 /* =========================================================
-   RETURN TO CHECK-IN
+   RESET / RETURN
 ========================================================= */
 
-function returnToCheckIn() {
+function resetKiosk() {
 
   stopPolling();
 
-  showReady();
+  currentAttendeeId = null;
+  currentJobId = null;
+
+  attendeeInput.value = "";
+
+  showReadyState();
 }
 
 
@@ -584,7 +577,7 @@ document
 
 
 /* =========================================================
-   BUTTON
+   CHECK-IN BUTTON
 ========================================================= */
 
 checkinButton.addEventListener(
@@ -594,7 +587,7 @@ checkinButton.addEventListener(
 
 
 /* =========================================================
-   ENTER
+   ENTER KEY
 ========================================================= */
 
 attendeeInput.addEventListener(
@@ -614,18 +607,18 @@ attendeeInput.addEventListener(
 
 
 /* =========================================================
-   RETURN BUTTONS
+   RETURN BUTTON
 ========================================================= */
 
-returnButton.addEventListener(
+returnBtn.addEventListener(
   "click",
-  returnToCheckIn
+  resetKiosk
 );
 
 
-errorReturnButton.addEventListener(
+errorReturnBtn.addEventListener(
   "click",
-  returnToCheckIn
+  resetKiosk
 );
 
 
@@ -637,15 +630,10 @@ document.addEventListener(
   "keydown",
   event => {
 
-    if (
-      event.key === "Escape" &&
-      !readyState.classList.contains("hidden")
-    ) {
-      return;
-    }
-
     if (event.key === "Escape") {
-      returnToCheckIn();
+
+      resetKiosk();
+
     }
 
   }
@@ -653,14 +641,30 @@ document.addEventListener(
 
 
 /* =========================================================
-   INITIAL LOAD
+   SMALL DELAY HELPER
+========================================================= */
+
+function wait(milliseconds) {
+
+  return new Promise(
+    resolve =>
+      setTimeout(
+        resolve,
+        milliseconds
+      )
+  );
+}
+
+
+/* =========================================================
+   INITIAL STATE
 ========================================================= */
 
 window.addEventListener(
   "load",
   () => {
 
-    showReady();
+    showReadyState();
 
   }
 );
